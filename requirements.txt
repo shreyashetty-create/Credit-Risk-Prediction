@@ -7,3 +7,4 @@ notebook
 pytest
 joblib
 shap
+streamlit
