@@ -1,10 +1,10 @@
 import os
+
 import joblib
-import numpy as np
-import pandas as pd
-import streamlit as st
-import shap
 import matplotlib.pyplot as plt
+import pandas as pd
+import shap
+import streamlit as st
 
 
 # ============================================================
@@ -15,7 +15,6 @@ st.set_page_config(
     page_title="Credit Risk Prediction",
     page_icon="💳",
     layout="wide",
-    initial_sidebar_state="expanded",
 )
 
 
@@ -32,76 +31,8 @@ BASE_DIR = os.path.dirname(
 MODEL_PATH = os.path.join(
     BASE_DIR,
     "models",
-    "credit_risk_model.pkl",
+    "credit_risk_model.pkl"
 )
-
-
-# ============================================================
-# CUSTOM CSS
-# ============================================================
-
-st.markdown(
-    """
-    <style>
-
-    .main-title {
-        font-size: 2.5rem;
-        font-weight: 700;
-        margin-bottom: 0.2rem;
-    }
-
-    .subtitle {
-        color: #666;
-        font-size: 1.05rem;
-        margin-bottom: 1.5rem;
-    }
-
-    .section-title {
-        font-size: 1.35rem;
-        font-weight: 650;
-        margin-top: 0.5rem;
-    }
-
-    .info-card {
-        padding: 1rem;
-        border-radius: 10px;
-        background-color: #f7f9fc;
-        border: 1px solid #e5e7eb;
-        margin-bottom: 1rem;
-    }
-
-    .risk-card {
-        padding: 1.2rem;
-        border-radius: 12px;
-        border: 1px solid #e5e7eb;
-        margin-top: 1rem;
-    }
-
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
-
-
-# ============================================================
-# LOAD PRODUCTION MODEL
-# ============================================================
-
-@st.cache_resource
-def load_model():
-
-    if not os.path.exists(MODEL_PATH):
-
-        st.error(
-            f"Production model not found:\n{MODEL_PATH}"
-        )
-
-        st.stop()
-
-    return joblib.load(MODEL_PATH)
-
-
-model = load_model()
 
 
 # ============================================================
@@ -133,243 +64,31 @@ FEATURE_ORDER = [
 
 
 # ============================================================
-# HUMAN-READABLE FEATURE INFORMATION
+# HUMAN-READABLE FEATURE NAMES
 # ============================================================
 
-FEATURE_INFO = {
+FEATURE_LABELS = {
 
-    "laufkont": {
-        "name": "Checking Account Status",
-        "description": (
-            "Shows the applicant's current checking-account "
-            "status. A stronger account balance generally "
-            "indicates better short-term financial stability."
-        ),
-        "effect": (
-            "Better account status can indicate greater "
-            "ability to manage repayments."
-        ),
-    },
-
-    "laufzeit": {
-        "name": "Credit Duration",
-        "description": (
-            "The length of the requested loan in months."
-        ),
-        "effect": (
-            "Longer repayment periods can reduce monthly "
-            "payments but keep the borrower in debt for longer."
-        ),
-    },
-
-    "moral": {
-        "name": "Credit History",
-        "description": (
-            "Describes how the applicant handled previous "
-            "credit obligations."
-        ),
-        "effect": (
-            "A stronger repayment history generally indicates "
-            "lower historical credit risk."
-        ),
-    },
-
-    "verw": {
-        "name": "Credit Purpose / Asset Type",
-        "description": (
-            "Represents the purpose or asset associated "
-            "with the credit."
-        ),
-        "effect": (
-            "Different purposes can have different historical "
-            "risk patterns in the training data."
-        ),
-    },
-
-    "hoehe": {
-        "name": "Credit Amount",
-        "description": (
-            "The amount of money requested by the applicant."
-        ),
-        "effect": (
-            "Larger credit amounts can increase the financial "
-            "obligation of the borrower."
-        ),
-    },
-
-    "sparkont": {
-        "name": "Savings Account Status",
-        "description": (
-            "Represents the approximate amount of savings "
-            "available to the applicant."
-        ),
-        "effect": (
-            "Higher savings can provide a financial buffer "
-            "for unexpected expenses or repayments."
-        ),
-    },
-
-    "beszeit": {
-        "name": "Employment Duration",
-        "description": (
-            "How long the applicant has been employed."
-        ),
-        "effect": (
-            "Longer employment history can indicate more "
-            "stable income."
-        ),
-    },
-
-    "rate": {
-        "name": "Installment Rate",
-        "description": (
-            "The percentage of disposable income used for "
-            "credit installments."
-        ),
-        "effect": (
-            "A higher installment burden can make repayment "
-            "more difficult."
-        ),
-    },
-
-    "famges": {
-        "name": "Family / Marital Status",
-        "description": (
-            "Represents the applicant's family or marital status."
-        ),
-        "effect": (
-            "The model learns historical relationships between "
-            "family status and repayment outcomes."
-        ),
-    },
-
-    "buerge": {
-        "name": "Guarantor / Co-applicant",
-        "description": (
-            "Shows whether another person supports the credit "
-            "application as a guarantor or co-applicant."
-        ),
-        "effect": (
-            "Additional repayment support may influence "
-            "historical credit-risk patterns."
-        ),
-    },
-
-    "wohnzeit": {
-        "name": "Years at Current Residence",
-        "description": (
-            "How long the applicant has lived at the current residence."
-        ),
-        "effect": (
-            "Longer residence history can be associated with "
-            "greater stability."
-        ),
-    },
-
-    "verm": {
-        "name": "Property / Asset Ownership",
-        "description": (
-            "Describes the type of property or assets owned "
-            "by the applicant."
-        ),
-        "effect": (
-            "Asset ownership can provide an indication of "
-            "financial stability."
-        ),
-    },
-
-    "alter": {
-        "name": "Age",
-        "description": (
-            "The applicant's age in years."
-        ),
-        "effect": (
-            "Age may capture different historical financial "
-            "and repayment patterns in the dataset."
-        ),
-    },
-
-    "weitkred": {
-        "name": "Other Existing Credit",
-        "description": (
-            "Indicates whether the applicant has credit "
-            "from another bank or store."
-        ),
-        "effect": (
-            "Additional credit obligations can affect "
-            "overall repayment capacity."
-        ),
-    },
-
-    "wohn": {
-        "name": "Housing Situation",
-        "description": (
-            "Describes whether the applicant rents, owns, "
-            "or lives in accommodation without rent."
-        ),
-        "effect": (
-            "Housing situation can provide information about "
-            "financial stability and recurring expenses."
-        ),
-    },
-
-    "bishkred": {
-        "name": "Number of Existing Credits",
-        "description": (
-            "Approximate number of existing credit accounts."
-        ),
-        "effect": (
-            "More existing credit obligations can increase "
-            "financial burden."
-        ),
-    },
-
-    "beruf": {
-        "name": "Employment / Skill Level",
-        "description": (
-            "Represents the applicant's employment and "
-            "professional skill category."
-        ),
-        "effect": (
-            "Employment characteristics can act as an indicator "
-            "of income stability."
-        ),
-    },
-
-    "pers": {
-        "name": "Personal Status",
-        "description": (
-            "Encoded personal-status information from the dataset."
-        ),
-        "effect": (
-            "The model can identify historical relationships "
-            "between this variable and repayment outcomes."
-        ),
-    },
-
-    "telef": {
-        "name": "Telephone Availability",
-        "description": (
-            "Indicates whether the applicant has a telephone."
-        ),
-        "effect": (
-            "This is a historical dataset feature and should "
-            "not be interpreted as a direct measure of creditworthiness."
-        ),
-    },
-
-    "gastarb": {
-        "name": "Foreign Worker Status",
-        "description": (
-            "Indicates whether the applicant is classified "
-            "as a foreign worker in the dataset."
-        ),
-        "effect": (
-            "This feature represents a historical relationship "
-            "in the training data and should not be interpreted "
-            "as a standalone reason for approval or rejection."
-        ),
-    },
+    "laufkont": "Checking Account Status",
+    "laufzeit": "Credit Duration",
+    "moral": "Credit History",
+    "verw": "Purpose / Asset Type",
+    "hoehe": "Credit Amount",
+    "sparkont": "Savings Account",
+    "beszeit": "Employment Duration",
+    "rate": "Installment Rate",
+    "famges": "Family / Marital Status",
+    "buerge": "Guarantor / Co-applicant",
+    "wohnzeit": "Years at Current Residence",
+    "verm": "Property / Asset Ownership",
+    "alter": "Age",
+    "weitkred": "Other Existing Credit",
+    "wohn": "Housing Situation",
+    "bishkred": "Number of Existing Credits",
+    "beruf": "Employment / Skill Level",
+    "pers": "Personal Status / Gender",
+    "telef": "Telephone",
+    "gastarb": "Foreign Worker",
 }
 
 
@@ -494,44 +213,74 @@ GASTARB_OPTIONS = {
 
 
 # ============================================================
-# SHAP CACHE
+# HELPER
+# ============================================================
+
+def get_numeric_value(options, selected_label):
+
+    return options[selected_label]
+
+
+# ============================================================
+# LOAD MODEL
+# ============================================================
+
+@st.cache_resource
+def load_model():
+
+    if not os.path.exists(MODEL_PATH):
+
+        st.error(
+            f"Production model not found:\n{MODEL_PATH}"
+        )
+
+        st.stop()
+
+    return joblib.load(MODEL_PATH)
+
+
+model = load_model()
+
+
+# ============================================================
+# SHAP EXPLAINER
 # ============================================================
 
 @st.cache_resource
 def create_shap_explainer():
 
-    try:
+    # --------------------------------------------------------
+    # Identify actual model inside pipeline
+    # --------------------------------------------------------
+
+    if hasattr(model, "named_steps"):
+
+        actual_model = model.named_steps.get("model")
+
+    else:
 
         actual_model = model
 
-        if hasattr(model, "named_steps"):
+    model_name = actual_model.__class__.__name__
 
-            actual_model = model.named_steps["model"]
+    # --------------------------------------------------------
+    # Random Forest / Gradient Boosting
+    # --------------------------------------------------------
 
-        model_name = actual_model.__class__.__name__
+    if model_name in [
+        "RandomForestClassifier",
+        "GradientBoostingClassifier",
+    ]:
 
-        if model_name in [
-            "RandomForestClassifier",
-            "GradientBoostingClassifier",
-        ]:
+        return shap.TreeExplainer(
+            actual_model
+        )
 
-            return shap.TreeExplainer(
-                actual_model
-            )
+    # --------------------------------------------------------
+    # Logistic Regression
+    # --------------------------------------------------------
 
-        if model_name == "LogisticRegression":
-
-            return shap.LinearExplainer(
-                actual_model,
-                np.zeros(
-                    (
-                        1,
-                        len(FEATURE_ORDER)
-                    )
-                )
-            )
-
-    except Exception:
+    elif model_name == "LogisticRegression":
 
         return None
 
@@ -539,159 +288,332 @@ def create_shap_explainer():
 
 
 # ============================================================
-# TRANSFORM INPUT FOR SHAP
+# TRANSFORM DATA FOR SHAP
 # ============================================================
 
 def transform_for_shap(input_df):
 
-    if not hasattr(model, "named_steps"):
-        return input_df
+    if hasattr(model, "named_steps"):
 
-    transformed = input_df.copy()
+        X_transformed = input_df.copy()
 
-    for name, step in model.named_steps.items():
+        for name, step in model.named_steps.items():
 
-        if name == "model":
-            continue
+            if name != "model":
 
-        transformed = step.transform(
-            transformed
-        )
+                X_transformed = step.transform(
+                    X_transformed
+                )
 
-    return transformed
+    else:
+
+        X_transformed = input_df.copy()
+
+    return X_transformed
 
 
 # ============================================================
-# GENERATE SHAP EXPLANATION
+# DYNAMIC SHAP EXPLANATION
 # ============================================================
 
-def get_local_shap_values(input_df):
+def generate_dynamic_shap(input_df):
 
-    try:
+    """
+    Generate SHAP explanation for the exact applicant
+    currently entered in the Streamlit interface.
+    """
+
+    actual_model = (
+        model.named_steps["model"]
+        if hasattr(model, "named_steps")
+        else model
+    )
+
+    model_name = actual_model.__class__.__name__
+
+    X_transformed = transform_for_shap(
+        input_df
+    )
+
+    # --------------------------------------------------------
+    # Random Forest / Gradient Boosting
+    # --------------------------------------------------------
+
+    if model_name in [
+        "RandomForestClassifier",
+        "GradientBoostingClassifier",
+    ]:
 
         explainer = create_shap_explainer()
 
-        if explainer is None:
-            return None
-
-        transformed = transform_for_shap(
-            input_df
+        shap_result = explainer(
+            X_transformed
         )
 
-        shap_output = explainer(
-            transformed
-        )
+        values = shap_result.values
 
-        values = shap_output.values
+        # Some SHAP versions return:
+        # (samples, features, classes)
 
         if values.ndim == 3:
-            values = values[0, :, 1]
+
+            values = values[
+                0,
+                :,
+                1
+            ]
+
+            base_value = shap_result.base_values[
+                0,
+                1
+            ]
 
         else:
+
             values = values[0]
 
-        return pd.DataFrame(
-            {
-                "Feature": FEATURE_ORDER,
-                "SHAP Value": values,
-            }
+            base_value = shap_result.base_values[0]
+
+            if hasattr(base_value, "__len__"):
+
+                base_value = base_value[1]
+
+        return values, base_value
+
+    # --------------------------------------------------------
+    # Logistic Regression fallback
+    # --------------------------------------------------------
+
+    elif model_name == "LogisticRegression":
+
+        explainer = shap.LinearExplainer(
+            actual_model,
+            X_transformed
         )
 
-    except Exception:
+        shap_result = explainer(
+            X_transformed
+        )
 
-        return None
+        values = shap_result.values[0]
+
+        base_value = shap_result.base_values[0]
+
+        if hasattr(base_value, "__len__"):
+
+            base_value = base_value[1]
+
+        return values, base_value
+
+    else:
+
+        raise ValueError(
+            f"SHAP explanation not supported for {model_name}"
+        )
 
 
 # ============================================================
-# HELPER
+# COUNTERFACTUAL SUGGESTION ENGINE
 # ============================================================
 
-def get_numeric_value(
-    options,
-    selected_label
+def generate_counterfactual_suggestions(
+    model,
+    input_df,
+    current_probability
 ):
 
-    return options[selected_label]
+    """
+    Test controlled changes to selected applicant features
+    and return changes that improve the positive-class
+    probability.
+
+    The model itself determines whether a change improves
+    the prediction.
+    """
+
+    suggestions = []
+
+    candidate_changes = {
+
+        "hoehe": {
+            "label": "Credit Amount",
+            "values": [
+                max(
+                    250,
+                    int(
+                        input_df.iloc[0]["hoehe"] * 0.90
+                    )
+                ),
+                max(
+                    250,
+                    int(
+                        input_df.iloc[0]["hoehe"] * 0.80
+                    )
+                ),
+            ],
+        },
+
+        "laufzeit": {
+            "label": "Credit Duration",
+            "values": [
+                max(
+                    4,
+                    int(
+                        input_df.iloc[0]["laufzeit"]
+                    ) - 6
+                ),
+                max(
+                    4,
+                    int(
+                        input_df.iloc[0]["laufzeit"]
+                    ) - 12
+                ),
+            ],
+        },
+
+        "sparkont": {
+            "label": "Savings Account",
+            "values": [2, 3, 4, 5],
+        },
+
+        "beszeit": {
+            "label": "Employment Duration",
+            "values": [2, 3, 4, 5],
+        },
+
+        "moral": {
+            "label": "Credit History",
+            "values": [1, 2, 3, 4, 5],
+        },
+    }
+
+    for feature, config in candidate_changes.items():
+
+        current_value = input_df.iloc[0][feature]
+
+        best_probability = current_probability
+        best_value = current_value
+
+        for new_value in config["values"]:
+
+            if new_value == current_value:
+
+                continue
+
+            test_df = input_df.copy()
+
+            test_df.loc[
+                test_df.index[0],
+                feature
+            ] = new_value
+
+            try:
+
+                new_probability = model.predict_proba(
+                    test_df
+                )[0][1]
+
+            except Exception:
+
+                continue
+
+            if new_probability > best_probability:
+
+                best_probability = new_probability
+                best_value = new_value
+
+        if best_value != current_value:
+
+            improvement = (
+                best_probability
+                - current_probability
+            )
+
+            suggestions.append({
+
+                "feature": feature,
+
+                "label": config["label"],
+
+                "current_value": current_value,
+
+                "suggested_value": best_value,
+
+                "current_probability":
+                    current_probability,
+
+                "new_probability":
+                    best_probability,
+
+                "improvement":
+                    improvement,
+            })
+
+    suggestions.sort(
+        key=lambda x: x["improvement"],
+        reverse=True
+    )
+
+    return suggestions
 
 
 # ============================================================
 # HEADER
 # ============================================================
 
-st.markdown(
-    '<div class="main-title">💳 Credit Risk Prediction</div>',
-    unsafe_allow_html=True,
+st.title(
+    "💳 Credit Risk Prediction"
 )
 
 st.markdown(
     """
-    <div class="subtitle">
-    Understand an applicant's predicted credit risk using
-    a machine learning model trained on historical credit data.
-    </div>
-    """,
-    unsafe_allow_html=True,
+    ### Assess an applicant's credit risk
+
+    Enter the applicant's financial and personal
+    information below. The trained machine learning
+    model will estimate the probability of the
+    applicant belonging to the positive credit class.
+    """
 )
 
+st.info(
+    """
+    **How this application works**
 
-# ============================================================
-# HOW IT WORKS
-# ============================================================
+    1. Enter the applicant's information.
+    2. The model evaluates the applicant using 20 features.
+    3. A probability is produced.
+    4. SHAP explains which features influenced the prediction.
+    5. If appropriate, the application can suggest
+       controlled changes that may improve the model's
+       predicted probability.
 
-with st.expander(
-    "ℹ️ How does this application work?"
-):
-
-    st.markdown(
-        """
-        ### Simple explanation
-
-        **1. You enter applicant information**
-
-        The form below asks about financial history,
-        employment, credit obligations, housing and other
-        characteristics.
-
-        **2. The machine learning model evaluates the information**
-
-        Your answers are converted into the numerical format
-        expected by the trained model.
-
-        **3. The model produces a probability**
-
-        The probability represents how strongly the model
-        associates the applicant with the positive class
-        (`kredit = 1`) in the training dataset.
-
-        **4. SHAP explains the prediction**
-
-        After prediction, the application shows which features
-        contributed most strongly toward the model's prediction.
-
-        > Important: This is a machine-learning prediction,
-        > not a guaranteed lending decision.
-        """
-    )
+    The suggestions are **model-based what-if scenarios**,
+    not financial advice.
+    """
+)
 
 
 # ============================================================
 # SIDEBAR
 # ============================================================
 
-st.sidebar.title("📋 Applicant Information")
+st.sidebar.title(
+    "📋 Applicant Information"
+)
 
 st.sidebar.markdown(
     """
-    Use the form to describe the applicant.
+    Select the option that best describes the applicant.
 
-    **Tip:** Hover over the **ⓘ** icons beside fields to
-    understand what each feature represents.
+    You do not need to know the numerical codes used
+    internally by the machine learning model.
     """
 )
 
 
 # ============================================================
-# FORM
+# APPLICATION FORM
 # ============================================================
 
 with st.form("credit_risk_form"):
@@ -700,13 +622,8 @@ with st.form("credit_risk_form"):
     # CREDIT INFORMATION
     # ========================================================
 
-    st.markdown(
-        '<div class="section-title">🏦 Credit Information</div>',
-        unsafe_allow_html=True,
-    )
-
-    st.caption(
-        "Information about the requested credit and previous credit history."
+    st.subheader(
+        "🏦 Credit Account Information"
     )
 
     col1, col2 = st.columns(2)
@@ -715,8 +632,13 @@ with st.form("credit_risk_form"):
 
         laufkont_label = st.selectbox(
             "Checking Account Status",
-            list(LAUFKONT_OPTIONS.keys()),
-            help=FEATURE_INFO["laufkont"]["description"],
+            list(
+                LAUFKONT_OPTIONS.keys()
+            ),
+            help=(
+                "Describes the applicant's current "
+                "checking account status."
+            ),
         )
 
         laufzeit = st.slider(
@@ -725,19 +647,32 @@ with st.form("credit_risk_form"):
             max_value=72,
             value=18,
             step=1,
-            help=FEATURE_INFO["laufzeit"]["description"],
+            help=(
+                "How long the applicant will take "
+                "to repay the credit."
+            ),
         )
 
         moral_label = st.selectbox(
             "Credit History",
-            list(MORAL_OPTIONS.keys()),
-            help=FEATURE_INFO["moral"]["description"],
+            list(
+                MORAL_OPTIONS.keys()
+            ),
+            help=(
+                "Describes how the applicant handled "
+                "previous credit obligations."
+            ),
         )
 
         verw_label = st.selectbox(
-            "Credit Purpose / Asset Type",
-            list(VERW_OPTIONS.keys()),
-            help=FEATURE_INFO["verw"]["description"],
+            "Purpose / Asset Type",
+            list(
+                VERW_OPTIONS.keys()
+            ),
+            help=(
+                "Main purpose or asset associated "
+                "with the requested credit."
+            ),
         )
 
     with col2:
@@ -748,25 +683,42 @@ with st.form("credit_risk_form"):
             max_value=20000,
             value=2500,
             step=50,
-            help=FEATURE_INFO["hoehe"]["description"],
+            help=(
+                "Amount of credit being requested."
+            ),
         )
 
         sparkont_label = st.selectbox(
             "Savings Account Status",
-            list(SPARKONT_OPTIONS.keys()),
-            help=FEATURE_INFO["sparkont"]["description"],
+            list(
+                SPARKONT_OPTIONS.keys()
+            ),
+            help=(
+                "Approximate savings available "
+                "to the applicant."
+            ),
         )
 
         beszeit_label = st.selectbox(
             "Employment Duration",
-            list(BESZEIT_OPTIONS.keys()),
-            help=FEATURE_INFO["beszeit"]["description"],
+            list(
+                BESZEIT_OPTIONS.keys()
+            ),
+            help=(
+                "How long the applicant has been "
+                "employed."
+            ),
         )
 
         rate_label = st.selectbox(
             "Installment Rate",
-            list(RATE_OPTIONS.keys()),
-            help=FEATURE_INFO["rate"]["description"],
+            list(
+                RATE_OPTIONS.keys()
+            ),
+            help=(
+                "Approximate percentage of disposable "
+                "income used for installments."
+            ),
         )
 
 
@@ -776,13 +728,8 @@ with st.form("credit_risk_form"):
 
     st.divider()
 
-    st.markdown(
-        '<div class="section-title">👤 Personal Information</div>',
-        unsafe_allow_html=True,
-    )
-
-    st.caption(
-        "Basic demographic and residential information used by the model."
+    st.subheader(
+        "👤 Personal Information"
     )
 
     col1, col2 = st.columns(2)
@@ -791,8 +738,12 @@ with st.form("credit_risk_form"):
 
         famges_label = st.selectbox(
             "Family / Marital Status",
-            list(FAMGES_OPTIONS.keys()),
-            help=FEATURE_INFO["famges"]["description"],
+            list(
+                FAMGES_OPTIONS.keys()
+            ),
+            help=(
+                "Applicant's family or marital status."
+            ),
         )
 
         alter = st.slider(
@@ -801,33 +752,54 @@ with st.form("credit_risk_form"):
             max_value=75,
             value=30,
             step=1,
-            help=FEATURE_INFO["alter"]["description"],
+            help=(
+                "Applicant's age in years."
+            ),
         )
 
         pers_label = st.selectbox(
-            "Personal Status",
-            list(PERS_OPTIONS.keys()),
-            help=FEATURE_INFO["pers"]["description"],
+            "Personal Status / Gender",
+            list(
+                PERS_OPTIONS.keys()
+            ),
+            help=(
+                "Encoded personal-status information "
+                "used by the dataset."
+            ),
         )
 
     with col2:
 
         gastarb_label = st.selectbox(
-            "Foreign Worker Status",
-            list(GASTARB_OPTIONS.keys()),
-            help=FEATURE_INFO["gastarb"]["description"],
+            "Foreign Worker",
+            list(
+                GASTARB_OPTIONS.keys()
+            ),
+            help=(
+                "Whether the applicant is classified "
+                "as a foreign worker in the dataset."
+            ),
         )
 
         wohn_label = st.selectbox(
             "Housing Situation",
-            list(WOHN_OPTIONS.keys()),
-            help=FEATURE_INFO["wohn"]["description"],
+            list(
+                WOHN_OPTIONS.keys()
+            ),
+            help=(
+                "Applicant's current housing situation."
+            ),
         )
 
         wohnzeit_label = st.selectbox(
             "Years at Current Residence",
-            list(WOHNZEIT_OPTIONS.keys()),
-            help=FEATURE_INFO["wohnzeit"]["description"],
+            list(
+                WOHNZEIT_OPTIONS.keys()
+            ),
+            help=(
+                "How long the applicant has lived "
+                "at their current residence."
+            ),
         )
 
 
@@ -837,13 +809,8 @@ with st.form("credit_risk_form"):
 
     st.divider()
 
-    st.markdown(
-        '<div class="section-title">💰 Financial & Asset Information</div>',
-        unsafe_allow_html=True,
-    )
-
-    st.caption(
-        "Information about assets, existing obligations and employment."
+    st.subheader(
+        "💰 Financial & Asset Information"
     )
 
     col1, col2 = st.columns(2)
@@ -852,40 +819,68 @@ with st.form("credit_risk_form"):
 
         verm_label = st.selectbox(
             "Property / Asset Ownership",
-            list(VERM_OPTIONS.keys()),
-            help=FEATURE_INFO["verm"]["description"],
+            list(
+                VERM_OPTIONS.keys()
+            ),
+            help=(
+                "Type of property or assets owned "
+                "by the applicant."
+            ),
         )
 
         weitkred_label = st.selectbox(
             "Other Existing Credit",
-            list(WEITKRED_OPTIONS.keys()),
-            help=FEATURE_INFO["weitkred"]["description"],
+            list(
+                WEITKRED_OPTIONS.keys()
+            ),
+            help=(
+                "Whether the applicant has credit "
+                "from another bank or store."
+            ),
         )
 
         bishkred_label = st.selectbox(
             "Number of Existing Credits",
-            list(BISHKRED_OPTIONS.keys()),
-            help=FEATURE_INFO["bishkred"]["description"],
+            list(
+                BISHKRED_OPTIONS.keys()
+            ),
+            help=(
+                "Number of existing credit agreements."
+            ),
         )
 
     with col2:
 
         buerge_label = st.selectbox(
             "Guarantor / Co-applicant",
-            list(BUERGE_OPTIONS.keys()),
-            help=FEATURE_INFO["buerge"]["description"],
+            list(
+                BUERGE_OPTIONS.keys()
+            ),
+            help=(
+                "Whether another person guarantees "
+                "or shares responsibility for the credit."
+            ),
         )
 
         beruf_label = st.selectbox(
             "Employment / Skill Level",
-            list(BERUF_OPTIONS.keys()),
-            help=FEATURE_INFO["beruf"]["description"],
+            list(
+                BERUF_OPTIONS.keys()
+            ),
+            help=(
+                "Applicant's employment and professional "
+                "skill category."
+            ),
         )
 
         telef_label = st.selectbox(
-            "Telephone Availability",
-            list(TELEF_OPTIONS.keys()),
-            help=FEATURE_INFO["telef"]["description"],
+            "Telephone",
+            list(
+                TELEF_OPTIONS.keys()
+            ),
+            help=(
+                "Whether the applicant has a telephone."
+            ),
         )
 
 
@@ -896,7 +891,7 @@ with st.form("credit_risk_form"):
     st.divider()
 
     submitted = st.form_submit_button(
-        "🔍 Assess Credit Risk",
+        "🔍 Predict Credit Risk",
         use_container_width=True,
     )
 
@@ -1007,7 +1002,7 @@ if submitted:
 
 
     # ========================================================
-    # DATAFRAME
+    # CREATE DATAFRAME
     # ========================================================
 
     input_df = pd.DataFrame(
@@ -1020,19 +1015,28 @@ if submitted:
     # MODEL FEATURE ORDER
     # ========================================================
 
-    if hasattr(model, "feature_names_in_"):
+    try:
 
-        expected_features = list(
-            model.feature_names_in_
-        )
+        if hasattr(
+            model,
+            "feature_names_in_"
+        ):
 
-        input_df = input_df[
-            expected_features
-        ]
+            expected_features = list(
+                model.feature_names_in_
+            )
+
+            input_df = input_df[
+                expected_features
+            ]
+
+    except Exception:
+
+        pass
 
 
     # ========================================================
-    # PREDICTION
+    # MODEL PREDICTION
     # ========================================================
 
     try:
@@ -1045,16 +1049,20 @@ if submitted:
             input_df
         )[0]
 
-        probability_percentage = probability * 100
+        probability_percentage = (
+            probability * 100
+        )
 
 
         # ====================================================
-        # RESULT HEADER
+        # RESULT
         # ====================================================
 
         st.divider()
 
-        st.header("📊 Credit Risk Assessment")
+        st.header(
+            "📊 Credit Risk Assessment"
+        )
 
         if prediction == 1:
 
@@ -1064,8 +1072,9 @@ if submitted:
 
             st.write(
                 """
-                The model predicts that the applicant belongs
-                to the **positive credit class (`kredit = 1`)**.
+                The model predicts that this applicant
+                belongs to the **positive credit class
+                (`kredit = 1`)**.
                 """
             )
 
@@ -1077,8 +1086,9 @@ if submitted:
 
             st.write(
                 """
-                The model predicts that the applicant belongs
-                to the **negative credit class (`kredit = 0`)**.
+                The model predicts that this applicant
+                belongs to the **negative credit class
+                (`kredit = 0`)**.
                 """
             )
 
@@ -1106,12 +1116,15 @@ if submitted:
         with col3:
 
             if probability >= 0.75:
+
                 confidence = "Higher"
 
             elif probability >= 0.50:
+
                 confidence = "Moderate"
 
             else:
+
                 confidence = "Lower"
 
             st.metric(
@@ -1126,19 +1139,18 @@ if submitted:
 
 
         # ====================================================
-        # EXPLAIN PROBABILITY
+        # HUMAN-READABLE INTERPRETATION
         # ====================================================
 
         if probability >= 0.75:
 
             st.info(
                 f"""
-                The model assigns a **{probability_percentage:.1f}%**
-                probability to the positive class.
+                The model estimates a **{probability_percentage:.1f}%**
+                probability for the positive credit class.
 
-                This is a relatively strong model signal.
-                However, probability is not a guarantee of the
-                applicant's actual future repayment behavior.
+                This is a relatively strong model
+                confidence level.
                 """
             )
 
@@ -1146,12 +1158,11 @@ if submitted:
 
             st.warning(
                 f"""
-                The model assigns a **{probability_percentage:.1f}%**
-                probability to the positive class.
+                The model estimates a **{probability_percentage:.1f}%**
+                probability for the positive credit class.
 
-                The prediction is relatively close to the
-                classification boundary, so this should be
-                considered a moderate-confidence result.
+                This is a relatively moderate-confidence
+                prediction.
                 """
             )
 
@@ -1159,287 +1170,346 @@ if submitted:
 
             st.warning(
                 f"""
-                The model assigns only a **{probability_percentage:.1f}%**
-                probability to the positive class.
+                The model estimates a **{probability_percentage:.1f}%**
+                probability for the positive credit class.
 
-                The model therefore predicts the negative class.
+                The applicant is classified as the
+                negative class.
                 """
             )
-
-
-        # ====================================================
-        # WHAT AFFECTED THE RESULT?
-        # ====================================================
-
-        st.divider()
-
-        st.header("🔎 Why did the model make this prediction?")
-
-        st.write(
-            """
-            The explanation below uses **SHAP (SHapley Additive
-            exPlanations)**.
-
-            SHAP estimates how much each feature contributed to
-            this particular prediction.
-
-            **Positive SHAP contribution** → pushes the prediction
-            toward the positive class.
-
-            **Negative SHAP contribution** → pushes the prediction
-            away from the positive class.
-
-            A larger absolute SHAP value means a stronger influence
-            on this particular prediction.
-            """
-        )
 
 
         # ====================================================
         # SHAP EXPLANATION
         # ====================================================
 
-        shap_df = get_local_shap_values(
-            input_df
+        st.divider()
+
+        st.header(
+            "🔎 Why did the model make this prediction?"
+        )
+
+        st.markdown(
+            """
+            SHAP explains how each applicant feature
+            influenced the model's prediction.
+
+            **Positive SHAP values** push the prediction
+            toward the positive class.
+
+            **Negative SHAP values** push the prediction
+            away from the positive class.
+
+            The explanation below is generated specifically
+            for **this applicant's inputs**.
+            """
         )
 
 
-        if shap_df is not None:
+        # ====================================================
+        # DYNAMIC SHAP
+        # ====================================================
 
-            shap_df["Feature Name"] = shap_df[
-                "Feature"
-            ].map(
-                lambda x:
-                FEATURE_INFO.get(
-                    x,
-                    {}
-                ).get(
-                    "name",
-                    x
+        with st.spinner(
+            "Generating explanation for this applicant..."
+        ):
+
+            shap_values, shap_base_value = (
+                generate_dynamic_shap(
+                    input_df
                 )
-            )
-
-            shap_df["Absolute Impact"] = (
-                shap_df["SHAP Value"].abs()
-            )
-
-            shap_df = shap_df.sort_values(
-                "Absolute Impact",
-                ascending=False
-            )
-
-
-            # ------------------------------------------------
-            # TOP FEATURES
-            # ------------------------------------------------
-
-            st.subheader(
-                "Top factors influencing this prediction"
-            )
-
-            top_features = shap_df.head(5)
-
-
-            for _, row in top_features.iterrows():
-
-                feature = row["Feature"]
-
-                feature_name = row[
-                    "Feature Name"
-                ]
-
-                shap_value = row[
-                    "SHAP Value"
-                ]
-
-                description = FEATURE_INFO.get(
-                    feature,
-                    {}
-                ).get(
-                    "effect",
-                    ""
-                )
-
-
-                if shap_value >= 0:
-
-                    st.markdown(
-                        f"""
-                        **⬆️ {feature_name}**
-
-                        This feature pushed the model
-                        **toward the positive class**.
-
-                        **SHAP contribution:** `{shap_value:+.4f}`
-
-                        {description}
-                        """
-                    )
-
-                else:
-
-                    st.markdown(
-                        f"""
-                        **⬇️ {feature_name}**
-
-                        This feature pushed the model
-                        **away from the positive class**.
-
-                        **SHAP contribution:** `{shap_value:+.4f}`
-
-                        {description}
-                        """
-                    )
-
-
-            # ------------------------------------------------
-            # SHAP BAR CHART
-            # ------------------------------------------------
-
-            st.subheader(
-                "Feature impact overview"
-            )
-
-            plot_df = shap_df.head(10).copy()
-
-            plot_df = plot_df.sort_values(
-                "SHAP Value"
-            )
-
-            fig, ax = plt.subplots(
-                figsize=(9, 5)
-            )
-
-            ax.barh(
-                plot_df["Feature Name"],
-                plot_df["SHAP Value"]
-            )
-
-            ax.axvline(
-                0,
-                linewidth=1
-            )
-
-            ax.set_xlabel(
-                "SHAP contribution"
-            )
-
-            ax.set_ylabel(
-                "Feature"
-            )
-
-            ax.set_title(
-                "How individual features influenced the prediction"
-            )
-
-            plt.tight_layout()
-
-            st.pyplot(
-                fig,
-                use_container_width=True
-            )
-
-            plt.close(fig)
-
-
-            # ------------------------------------------------
-            # DETAILED TABLE
-            # ------------------------------------------------
-
-            with st.expander(
-                "📋 View detailed feature contributions"
-            ):
-
-                display_df = shap_df[
-                    [
-                        "Feature Name",
-                        "SHAP Value",
-                        "Absolute Impact",
-                    ]
-                ].copy()
-
-                display_df.columns = [
-                    "Feature",
-                    "SHAP Contribution",
-                    "Impact Magnitude",
-                ]
-
-                st.dataframe(
-                    display_df,
-                    use_container_width=True,
-                    hide_index=True,
-                )
-
-
-        else:
-
-            st.warning(
-                """
-                A SHAP explanation could not be generated
-                for this prediction. The prediction itself
-                was completed successfully.
-                """
             )
 
 
         # ====================================================
-        # INPUT SUMMARY
+        # SHAP CONTRIBUTION TABLE
+        # ====================================================
+
+        shap_df = pd.DataFrame({
+
+            "Feature": [
+                FEATURE_LABELS.get(
+                    feature,
+                    feature
+                )
+                for feature in input_df.columns
+            ],
+
+            "Value": [
+                input_df.iloc[0][feature]
+                for feature in input_df.columns
+            ],
+
+            "SHAP Value": shap_values,
+        })
+
+
+        shap_df["Absolute SHAP"] = (
+            shap_df["SHAP Value"]
+            .abs()
+        )
+
+
+        shap_df = shap_df.sort_values(
+            "Absolute SHAP",
+            ascending=False
+        )
+
+
+        # ====================================================
+        # INDIVIDUAL APPLICANT EXPLANATION
+        # ====================================================
+
+        st.subheader(
+            "📈 Individual Applicant Explanation"
+        )
+
+        st.caption(
+            """
+            Features at the top have the strongest
+            influence on this applicant's prediction.
+            """
+        )
+
+
+        # ====================================================
+        # TOP FEATURES
+        # ====================================================
+
+        top_positive = (
+            shap_df[
+                shap_df["SHAP Value"] > 0
+            ]
+            .head(5)
+        )
+
+        top_negative = (
+            shap_df[
+                shap_df["SHAP Value"] < 0
+            ]
+            .sort_values(
+                "SHAP Value"
+            )
+            .head(5)
+        )
+
+
+        col1, col2 = st.columns(2)
+
+
+        # ----------------------------------------------------
+        # POSITIVE CONTRIBUTIONS
+        # ----------------------------------------------------
+
+        with col1:
+
+            st.markdown(
+                "### 🟢 Pushing toward positive class"
+            )
+
+            if len(top_positive) == 0:
+
+                st.write(
+                    "No strong positive contributions."
+                )
+
+            else:
+
+                for _, row in top_positive.iterrows():
+
+                    st.write(
+                        f"**{row['Feature']}**"
+                    )
+
+                    st.caption(
+                        f"SHAP contribution: "
+                        f"+{row['SHAP Value']:.4f}"
+                    )
+
+
+        # ----------------------------------------------------
+        # NEGATIVE CONTRIBUTIONS
+        # ----------------------------------------------------
+
+        with col2:
+
+            st.markdown(
+                "### 🔴 Pushing away from positive class"
+            )
+
+            if len(top_negative) == 0:
+
+                st.write(
+                    "No strong negative contributions."
+                )
+
+            else:
+
+                for _, row in top_negative.iterrows():
+
+                    st.write(
+                        f"**{row['Feature']}**"
+                    )
+
+                    st.caption(
+                        f"SHAP contribution: "
+                        f"{row['SHAP Value']:.4f}"
+                    )
+
+
+        # ====================================================
+        # WATERFALL PLOT
+        # ====================================================
+
+        st.subheader(
+            "📊 SHAP Waterfall Plot"
+        )
+
+        st.caption(
+            """
+            The waterfall plot shows how the applicant's
+            individual features move the model prediction
+            away from or toward its baseline.
+            """
+        )
+
+
+        explanation = shap.Explanation(
+
+            values=shap_values,
+
+            base_values=shap_base_value,
+
+            data=input_df.iloc[0].values,
+
+            feature_names=[
+                FEATURE_LABELS.get(
+                    feature,
+                    feature
+                )
+                for feature in input_df.columns
+            ],
+        )
+
+
+        fig, ax = plt.subplots(
+            figsize=(10, 7)
+        )
+
+        shap.plots.waterfall(
+            explanation,
+            show=False
+        )
+
+        st.pyplot(
+            fig,
+            clear_figure=True
+        )
+
+        plt.close(fig)
+
+
+        # ====================================================
+        # SHAP DATA TABLE
+        # ====================================================
+
+        with st.expander(
+            "📋 View detailed feature contributions"
+        ):
+
+            st.dataframe(
+                shap_df[
+                    [
+                        "Feature",
+                        "Value",
+                        "SHAP Value",
+                    ]
+                ],
+                use_container_width=True,
+                hide_index=True,
+            )
+
+
+        # ====================================================
+        # COUNTERFACTUAL SUGGESTIONS
         # ====================================================
 
         st.divider()
 
-        st.header("📝 Applicant Summary")
-
-        summary_data = {
-
-            "Checking Account":
-                laufkont_label,
-
-            "Credit Duration":
-                f"{laufzeit} months",
-
-            "Credit History":
-                moral_label,
-
-            "Credit Amount":
-                f"{hoehe} DM",
-
-            "Savings":
-                sparkont_label,
-
-            "Employment Duration":
-                beszeit_label,
-
-            "Installment Rate":
-                rate_label,
-
-            "Age":
-                f"{alter} years",
-
-            "Housing":
-                wohn_label,
-
-            "Existing Credits":
-                bishkred_label,
-
-            "Employment":
-                beruf_label,
-
-        }
-
-        summary_df = pd.DataFrame(
-            summary_data.items(),
-            columns=[
-                "Information",
-                "Applicant Value",
-            ]
+        st.header(
+            "💡 What-if suggestions"
         )
 
-        st.dataframe(
-            summary_df,
-            use_container_width=True,
-            hide_index=True,
+        st.markdown(
+            """
+            These are controlled **what-if experiments**.
+
+            The application changes one selected feature
+            at a time and checks whether the trained model
+            produces a higher positive-class probability.
+
+            These suggestions do **not** guarantee approval
+            and should not be interpreted as financial advice.
+            """
         )
+
+
+        suggestions = (
+            generate_counterfactual_suggestions(
+                model,
+                input_df,
+                probability
+            )
+        )
+
+
+        if len(suggestions) == 0:
+
+            st.info(
+                """
+                No tested change produced a higher
+                model probability for this applicant.
+                """
+            )
+
+        else:
+
+            for suggestion in suggestions[:5]:
+
+                improvement_percentage = (
+                    suggestion["improvement"]
+                    * 100
+                )
+
+                new_probability_percentage = (
+                    suggestion["new_probability"]
+                    * 100
+                )
+
+                current_probability_percentage = (
+                    suggestion["current_probability"]
+                    * 100
+                )
+
+                st.markdown(
+                    f"""
+                    ### 🔹 {suggestion['label']}
+
+                    **Current model probability:**
+                    {current_probability_percentage:.1f}%
+
+                    **Suggested what-if value:**
+                    `{suggestion['suggested_value']}`
+
+                    **New model probability:**
+                    {new_probability_percentage:.1f}%
+
+                    **Potential model improvement:**
+                    +{improvement_percentage:.1f} percentage points
+                    """
+                )
+
+                st.divider()
 
 
         # ====================================================
@@ -1447,16 +1517,12 @@ if submitted:
         # ====================================================
 
         with st.expander(
-            "🔧 Technical model details"
+            "🔧 View technical model details"
         ):
 
             st.write(
                 "**Production model:**",
-                type(
-                    model.named_steps["model"]
-                    if hasattr(model, "named_steps")
-                    else model
-                ).__name__
+                type(model).__name__
             )
 
             st.write(
@@ -1470,38 +1536,19 @@ if submitted:
             )
 
             st.write(
-                "**Input features:**",
-                len(input_df.columns)
+                "**SHAP baseline value:**",
+                f"{float(shap_base_value):.4f}"
             )
 
             st.write(
-                "**SHAP explanation:**",
-                "Available"
-                if shap_df is not None
-                else "Unavailable"
+                "**Number of input features:**",
+                len(input_df.columns)
             )
 
             st.dataframe(
                 input_df,
                 use_container_width=True,
             )
-
-
-        # ====================================================
-        # DISCLAIMER
-        # ====================================================
-
-        st.divider()
-
-        st.caption(
-            """
-            ⚠️ **Disclaimer:** This application is an educational
-            machine-learning project. The prediction represents
-            a statistical model output based on historical data.
-            It should not be treated as a real-world financial,
-            lending, or credit decision.
-            """
-        )
 
 
     # ========================================================
@@ -1516,15 +1563,14 @@ if submitted:
 
         st.write(
             """
-            The model could not process the submitted
-            applicant information. This may be caused by
-            a mismatch between the input structure and the
-            saved production model.
+            This usually means that the input feature
+            structure or SHAP explanation does not match
+            the saved production model.
             """
         )
 
         with st.expander(
-            "🔧 View technical error"
+            "View technical error"
         ):
 
             st.exception(e)
