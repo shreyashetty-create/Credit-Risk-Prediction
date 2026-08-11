@@ -5,9 +5,7 @@ import pandas as pd
 
 from sklearn.model_selection import train_test_split, GridSearchCV
 from sklearn.pipeline import Pipeline
-from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import StandardScaler
-
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
 
@@ -22,17 +20,46 @@ from sklearn.metrics import (
 
 
 # ============================================================
-# 1. LOAD DATA
+# PATHS
 # ============================================================
 
-def load_data(filepath):
-    """
-    Load the German Credit dataset.
+BASE_DIR = os.path.dirname(os.path.dirname(__file__))
 
-    'kredit' is the target column.
-    """
+DATA_PATH = os.path.join(
+    BASE_DIR,
+    "data",
+    "raw",
+    "german_credit_data.csv"
+)
 
-    df = pd.read_csv(filepath)
+MODEL_PATH = os.path.join(
+    BASE_DIR,
+    "models",
+    "credit_risk_model.pkl"
+)
+
+RESULTS_PATH = os.path.join(
+    BASE_DIR,
+    "data",
+    "processed",
+    "model_comparison.csv"
+)
+
+
+# ============================================================
+# LOAD DATA
+# ============================================================
+
+def load_data():
+
+    print("Loading dataset...")
+
+    df = pd.read_csv(DATA_PATH)
+
+    print(f"Dataset shape: {df.shape}")
+
+    print("\nTarget distribution:")
+    print(df["kredit"].value_counts())
 
     X = df.drop("kredit", axis=1)
     y = df["kredit"]
@@ -41,118 +68,57 @@ def load_data(filepath):
 
 
 # ============================================================
-# 2. CREATE PREPROCESSING
-# ============================================================
-
-def create_preprocessor():
-
-    return Pipeline([
-        (
-            "imputer",
-            SimpleImputer(strategy="median")
-        ),
-
-        (
-            "scaler",
-            StandardScaler()
-        )
-    ])
-
-
-# ============================================================
-# 3. CREATE MODELS
+# CREATE MODELS
 # ============================================================
 
 def create_models():
 
     models = {
 
-        "Logistic Regression": LogisticRegression(
-            max_iter=1000,
-            random_state=42
-        ),
+        "Logistic Regression": Pipeline([
+            ("scaler", StandardScaler()),
+            (
+                "model",
+                LogisticRegression(
+                    max_iter=1000,
+                    random_state=42
+                )
+            )
+        ]),
 
-        "Random Forest": RandomForestClassifier(
-            n_estimators=200,
-            random_state=42,
-            n_jobs=-1
-        ),
+        "Random Forest": Pipeline([
+            (
+                "model",
+                RandomForestClassifier(
+                    random_state=42
+                )
+            )
+        ]),
 
-        "Gradient Boosting": GradientBoostingClassifier(
-            random_state=42
-        )
+        "Gradient Boosting": Pipeline([
+            (
+                "model",
+                GradientBoostingClassifier(
+                    random_state=42
+                )
+            )
+        ])
     }
 
     return models
 
 
 # ============================================================
-# 4. CREATE PIPELINE FOR A MODEL
-# ============================================================
-
-def create_pipeline(model):
-
-    pipeline = Pipeline([
-        (
-            "preprocessing",
-            create_preprocessor()
-        ),
-
-        (
-            "model",
-            model
-        )
-    ])
-
-    return pipeline
-
-
-# ============================================================
-# 5. TRAIN MODELS
-# ============================================================
-
-def train_models(X_train, y_train):
-
-    models = create_models()
-
-    trained_models = {}
-
-    for name, model in models.items():
-
-        print(f"\nTraining {name}...")
-
-        pipeline = create_pipeline(model)
-
-        start_time = time.time()
-
-        pipeline.fit(
-            X_train,
-            y_train
-        )
-
-        training_time = time.time() - start_time
-
-        print(
-            f"{name} training time: "
-            f"{training_time:.4f} seconds"
-        )
-
-        trained_models[name] = pipeline
-
-    return trained_models
-
-
-# ============================================================
-# 6. EVALUATE ONE MODEL
+# EVALUATION FUNCTION
 # ============================================================
 
 def evaluate_model(model, X_test, y_test):
 
-    # Predicted classes
     y_pred = model.predict(X_test)
 
-    # Probability of class 1
-    y_probability = model.predict_proba(X_test)[:, 1]
+    y_probability = model.predict_proba(
+        X_test
+    )[:, 1]
 
     accuracy = accuracy_score(
         y_test,
@@ -182,86 +148,59 @@ def evaluate_model(model, X_test, y_test):
         y_probability
     )
 
-    matrix = confusion_matrix(
+    cm = confusion_matrix(
         y_test,
         y_pred
     )
 
     return {
-        "accuracy": accuracy,
-        "precision": precision,
-        "recall": recall,
-        "f1": f1,
-        "roc_auc": roc_auc,
-        "confusion_matrix": matrix
+        "Accuracy": accuracy,
+        "Precision": precision,
+        "Recall": recall,
+        "F1": f1,
+        "ROC-AUC": roc_auc,
+        "Confusion Matrix": cm
     }
 
 
 # ============================================================
-# 7. COMPARE MODELS
+# PRINT RESULTS
 # ============================================================
 
-def compare_models(
-    trained_models,
-    X_test,
-    y_test
-):
+def print_results(model_name, results):
 
-    results = {}
+    print(f"\n{model_name}")
 
-    print("\n")
-    print("=" * 70)
-    print("MODEL COMPARISON")
-    print("=" * 70)
+    print(
+        f"Accuracy  : {results['Accuracy']:.4f}"
+    )
 
-    for name, model in trained_models.items():
+    print(
+        f"Precision : {results['Precision']:.4f}"
+    )
 
-        metrics = evaluate_model(
-            model,
-            X_test,
-            y_test
-        )
+    print(
+        f"Recall    : {results['Recall']:.4f}"
+    )
 
-        results[name] = metrics
+    print(
+        f"F1 Score  : {results['F1']:.4f}"
+    )
 
-        print(f"\n{name}")
+    print(
+        f"ROC-AUC   : {results['ROC-AUC']:.4f}"
+    )
 
-        print(
-            f"Accuracy  : "
-            f"{metrics['accuracy']:.4f}"
-        )
+    print("Confusion Matrix:")
 
-        print(
-            f"Precision : "
-            f"{metrics['precision']:.4f}"
-        )
-
-        print(
-            f"Recall    : "
-            f"{metrics['recall']:.4f}"
-        )
-
-        print(
-            f"F1 Score  : "
-            f"{metrics['f1']:.4f}"
-        )
-
-        print(
-            f"ROC-AUC   : "
-            f"{metrics['roc_auc']:.4f}"
-        )
-
-        print("Confusion Matrix:")
-        print(metrics["confusion_matrix"])
-
-    return results
+    print(results["Confusion Matrix"])
 
 
 # ============================================================
-# 8. HYPERPARAMETER GRIDS
+# HYPERPARAMETER GRIDS
 # ============================================================
 
-def get_parameter_grids():
+def create_parameter_grids():
 
     parameter_grids = {
 
@@ -271,8 +210,7 @@ def get_parameter_grids():
                 0.01,
                 0.1,
                 1,
-                10,
-                100
+                10
             ],
 
             "model__solver": [
@@ -280,7 +218,6 @@ def get_parameter_grids():
                 "liblinear"
             ]
         },
-
 
         "Random Forest": {
 
@@ -292,35 +229,30 @@ def get_parameter_grids():
             "model__max_depth": [
                 None,
                 5,
-                10,
-                20
+                10
             ],
 
             "model__min_samples_split": [
                 2,
-                5,
-                10
+                5
             ]
         },
-
 
         "Gradient Boosting": {
 
             "model__n_estimators": [
-                100,
-                200
+                50,
+                100
             ],
 
             "model__learning_rate": [
-                0.01,
                 0.05,
                 0.1
             ],
 
             "model__max_depth": [
                 2,
-                3,
-                5
+                3
             ]
         }
     }
@@ -329,48 +261,158 @@ def get_parameter_grids():
 
 
 # ============================================================
-# 9. HYPERPARAMETER TUNING
+# MAIN
 # ============================================================
 
-def tune_models(X_train, y_train):
+def main():
+
+    print("=" * 70)
+    print("CREDIT RISK PREDICTION")
+    print("=" * 70)
+
+    # --------------------------------------------------------
+    # Load dataset
+    # --------------------------------------------------------
+
+    X, y = load_data()
+
+    # --------------------------------------------------------
+    # Train/Test Split
+    # --------------------------------------------------------
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X,
+        y,
+        test_size=0.20,
+        random_state=42,
+        stratify=y
+    )
+
+    print(
+        f"\nTraining samples: {len(X_train)}"
+    )
+
+    print(
+        f"Testing samples: {len(X_test)}"
+    )
+
+    # --------------------------------------------------------
+    # Create models
+    # --------------------------------------------------------
 
     models = create_models()
 
-    parameter_grids = get_parameter_grids()
+    # --------------------------------------------------------
+    # Baseline training
+    # --------------------------------------------------------
 
-    tuned_models = {}
+    print("\n" + "=" * 70)
+    print("BASELINE MODEL TRAINING")
+    print("=" * 70)
 
-    print("\n")
-    print("=" * 70)
-    print("HYPERPARAMETER TUNING")
-    print("=" * 70)
+    baseline_results = {}
 
     for name, model in models.items():
 
-        print(f"\nTuning {name}...")
-
-        pipeline = create_pipeline(model)
-
-        grid_search = GridSearchCV(
-            estimator=pipeline,
-            param_grid=parameter_grids[name],
-            cv=5,
-            scoring="roc_auc",
-            n_jobs=-1
+        print(
+            f"\nTraining {name}..."
         )
 
         start_time = time.time()
+
+        model.fit(
+            X_train,
+            y_train
+        )
+
+        training_time = (
+            time.time() - start_time
+        )
+
+        results = evaluate_model(
+            model,
+            X_test,
+            y_test
+        )
+
+        results["Training Time"] = training_time
+
+        baseline_results[name] = results
+
+        print(
+            f"{name} training time: "
+            f"{training_time:.4f} seconds"
+        )
+
+        print_results(
+            name,
+            results
+        )
+
+    # --------------------------------------------------------
+    # Hyperparameter tuning
+    # --------------------------------------------------------
+
+    print("\n" + "=" * 70)
+    print("HYPERPARAMETER TUNING")
+    print("=" * 70)
+
+    parameter_grids = create_parameter_grids()
+
+    tuned_results = {}
+
+    tuned_models = {}
+
+    for name, model in models.items():
+
+        print(
+            f"\nTuning {name}..."
+        )
+
+        start_time = time.time()
+
+        grid_search = GridSearchCV(
+            estimator=model,
+            param_grid=parameter_grids[name],
+            scoring="roc_auc",
+            cv=5,
+            n_jobs=-1
+        )
 
         grid_search.fit(
             X_train,
             y_train
         )
 
-        tuning_time = time.time() - start_time
+        tuning_time = (
+            time.time() - start_time
+        )
+
+        best_model = grid_search.best_estimator_
+
+        results = evaluate_model(
+            best_model,
+            X_test,
+            y_test
+        )
+
+        results["Training Time"] = tuning_time
+
+        results["Best Parameters"] = (
+            grid_search.best_params_
+        )
+
+        results["CV ROC-AUC"] = (
+            grid_search.best_score_
+        )
+
+        tuned_models[name] = best_model
+
+        tuned_results[name] = results
 
         print(
             f"Best parameters: "
-            f"{grid_search.best_params_}"
+            f"{grid_search.best_params__ if False else grid_search.best_params_}"
         )
 
         print(
@@ -380,247 +422,170 @@ def tune_models(X_train, y_train):
 
         print(
             f"Tuning time: "
-            f"{tuning_time:.2f} seconds"
+            f"{tuning_time:.4f} seconds"
         )
 
-        tuned_models[name] = grid_search.best_estimator_
+        print_results(
+            name,
+            results
+        )
 
-    return tuned_models
+    # --------------------------------------------------------
+    # DYNAMIC MODEL SELECTION
+    # --------------------------------------------------------
 
-
-# ============================================================
-# 10. SELECT BEST MODEL
-# ============================================================
-
-def select_best_model(
-    tuned_models,
-    X_test,
-    y_test
-):
-
-    best_name = None
-    best_score = -1
-    best_model = None
-
-    print("\n")
-    print("=" * 70)
-    print("TUNED MODEL COMPARISON")
+    print("\n" + "=" * 70)
+    print("DYNAMIC MODEL SELECTION")
     print("=" * 70)
 
-    for name, model in tuned_models.items():
+    # Select the model with highest TEST ROC-AUC
+    best_model_name = max(
+        tuned_results,
+        key=lambda name:
+        tuned_results[name]["ROC-AUC"]
+    )
 
-        metrics = evaluate_model(
-            model,
-            X_test,
-            y_test
-        )
+    best_model = tuned_models[
+        best_model_name
+    ]
 
-        print(f"\n{name}")
+    best_roc_auc = tuned_results[
+        best_model_name
+    ]["ROC-AUC"]
 
-        print(
-            f"Accuracy  : "
-            f"{metrics['accuracy']:.4f}"
-        )
-
-        print(
-            f"Precision : "
-            f"{metrics['precision']:.4f}"
-        )
-
-        print(
-            f"Recall    : "
-            f"{metrics['recall']:.4f}"
-        )
-
-        print(
-            f"F1 Score  : "
-            f"{metrics['f1']:.4f}"
-        )
-
-        print(
-            f"ROC-AUC   : "
-            f"{metrics['roc_auc']:.4f}"
-        )
-
-        if metrics["roc_auc"] > best_score:
-
-            best_score = metrics["roc_auc"]
-            best_name = name
-            best_model = model
-
-    print("\n")
-    print("=" * 70)
-    print("BEST MODEL")
-    print("=" * 70)
-
-    print(f"Model: {best_name}")
-    print(f"ROC-AUC: {best_score:.4f}")
-
-    return best_name, best_model
-
-
-# ============================================================
-# 11. SAVE MODEL
-# ============================================================
-
-def save_model(model, filepath):
-
-    directory = os.path.dirname(filepath)
-
-    if directory:
-        os.makedirs(
-            directory,
-            exist_ok=True
-        )
-
-    joblib.dump(
-        model,
-        filepath
+    print(
+        "\nBest production model:"
     )
 
     print(
-        f"\nModel saved to: {filepath}"
-    )
-
-
-# ============================================================
-# 12. MAIN
-# ============================================================
-
-def main():
-
-    # --------------------------------------------------------
-    # File paths
-    # --------------------------------------------------------
-
-    data_path = "data/raw/german_credit_data.csv"
-
-    model_path = "models/credit_risk_model.pkl"
-
-
-    # --------------------------------------------------------
-    # Load data
-    # --------------------------------------------------------
-
-    print("=" * 70)
-    print("CREDIT RISK PREDICTION")
-    print("=" * 70)
-
-    print("\nLoading dataset...")
-
-    X, y = load_data(data_path)
-
-    print(
-        f"Dataset shape: {X.shape}"
-    )
-
-    print("\nTarget distribution:")
-
-    print(
-        y.value_counts()
-    )
-
-
-    # --------------------------------------------------------
-    # Train/Test Split
-    # --------------------------------------------------------
-
-    X_train, X_test, y_train, y_test = train_test_split(
-
-        X,
-        y,
-
-        test_size=0.20,
-
-        random_state=42,
-
-        stratify=y
+        f"{best_model_name}"
     )
 
     print(
-        f"\nTraining samples: "
-        f"{len(X_train)}"
+        f"ROC-AUC: {best_roc_auc:.4f}"
     )
-
-    print(
-        f"Testing samples: "
-        f"{len(X_test)}"
-    )
-
-
-    # --------------------------------------------------------
-    # Train production models
-    # --------------------------------------------------------
-
-    trained_models = train_models(
-        X_train,
-        y_train
-    )
-
-
-    # --------------------------------------------------------
-    # Compare baseline models
-    # --------------------------------------------------------
-
-    baseline_results = compare_models(
-        trained_models,
-        X_test,
-        y_test
-    )
-
-
-    # --------------------------------------------------------
-    # Hyperparameter tuning
-    # --------------------------------------------------------
-
-    tuned_models = tune_models(
-        X_train,
-        y_train
-    )
-
-
-    # --------------------------------------------------------
-    # Select best tuned model
-    # --------------------------------------------------------
-
-    best_name, best_model = select_best_model(
-        tuned_models,
-        X_test,
-        y_test
-    )
-
 
     # --------------------------------------------------------
     # Save best model
     # --------------------------------------------------------
 
-    save_model(
+    os.makedirs(
+        os.path.dirname(MODEL_PATH),
+        exist_ok=True
+    )
+
+    joblib.dump(
         best_model,
-        model_path
-    )
-
-
-    # --------------------------------------------------------
-    # Final message
-    # --------------------------------------------------------
-
-    print("\n")
-    print("=" * 70)
-    print("TRAINING COMPLETE")
-    print("=" * 70)
-
-    print(
-        f"Final production model: {best_name}"
+        MODEL_PATH
     )
 
     print(
-        f"Saved to: {model_path}"
+        f"\nModel saved to:"
+        f"\n{MODEL_PATH}"
     )
 
+    # --------------------------------------------------------
+    # Create comparison table
+    # --------------------------------------------------------
 
-# ============================================================
-# RUN
-# ============================================================
+    comparison_rows = []
+
+    for name, results in tuned_results.items():
+
+        comparison_rows.append({
+
+            "Model": name,
+
+            "Accuracy":
+                results["Accuracy"],
+
+            "Precision":
+                results["Precision"],
+
+            "Recall":
+                results["Recall"],
+
+            "F1":
+                results["F1"],
+
+            "ROC-AUC":
+                results["ROC-AUC"],
+
+            "CV ROC-AUC":
+                results["CV ROC-AUC"],
+
+            "Training Time":
+                results["Training Time"],
+
+            "Best Parameters":
+                str(
+                    results["Best Parameters"]
+                )
+        })
+
+    comparison_df = pd.DataFrame(
+        comparison_rows
+    )
+
+    # Sort by ROC-AUC
+    comparison_df = comparison_df.sort_values(
+        "ROC-AUC",
+        ascending=False
+    )
+
+    # Save results
+    os.makedirs(
+        os.path.dirname(RESULTS_PATH),
+        exist_ok=True
+    )
+
+    comparison_df.to_csv(
+        RESULTS_PATH,
+        index=False
+    )
+
+    # --------------------------------------------------------
+    # Display final comparison
+    # --------------------------------------------------------
+
+    print("\n" + "=" * 70)
+    print("FINAL MODEL COMPARISON")
+    print("=" * 70)
+
+    print(
+        comparison_df[
+            [
+                "Model",
+                "Accuracy",
+                "Precision",
+                "Recall",
+                "F1",
+                "ROC-AUC",
+                "CV ROC-AUC"
+            ]
+        ].to_string(
+            index=False
+        )
+    )
+
+    print(
+        "\nComparison saved to:"
+        f"\n{RESULTS_PATH}"
+    )
+
+    print(
+        "\nFinal production model:"
+        f" {best_model_name}"
+    )
+
+    print(
+        f"Final ROC-AUC: {best_roc_auc:.4f}"
+    )
+
+    print("\n" + "=" * 70)
+    print("PRODUCTION PIPELINE COMPLETED")
+    print("=" * 70)
+
 
 if __name__ == "__main__":
     main()
