@@ -13,7 +13,7 @@ __pycache__/
 *.csv
 
 # Trained model files
-models/*.pkl
+#models/*.pkl
 
 # Environment variables / secrets
 .env
