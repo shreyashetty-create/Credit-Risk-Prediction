@@ -4,6 +4,7 @@ An end-to-end machine learning project for predicting credit risk using the Germ
 
 The project combines machine learning, mathematical implementation, model comparison, explainable AI (SHAP), automated testing, and an interactive Streamlit web application into a complete credit-risk prediction pipeline.
 
+Link: [Credit Risk Prediction](https://shreyashetty-create-credit-risk-prediction-srcapp-2iktew.streamlit.app/)
 ---
 
 ## 🚀 Project Overview
